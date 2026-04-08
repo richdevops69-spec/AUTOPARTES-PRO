@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Refaccionaria PRO | Catálogo Digital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .card-hover:hover { transform: translateY(-3px); transition: all 0.3s ease; }
+        .bg-blur { backdrop-filter: blur(8px); background-color: rgba(0,0,0,0.5); }
+        .modal-open { overflow: hidden; }
+        /* Evita que nombres largos deformen las tarjetas */
+        .line-clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 pb-24">
+
+    <header class="bg-blue-900 text-white p-3 md:p-6 shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-lg md:text-2xl font-bold italic tracking-tighter">
+                AUTOPARTES <span class="text-yellow-400">PRO</span>
+            </h1>
+            <a href="https://wa.me/528113129130" target="_blank" class="bg-green-500 hover:bg-green-600 px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-2 text-xs md:text-base">
+                <span>WhatsApp Ventas</span>
+            </a>
+        </div>
+    </header>
+
+    <section class="container mx-auto mt-2 md:mt-6 px-3">
+        <details class="bg-gray-800 text-white rounded-xl shadow-lg overflow-hidden border border-gray-600">
+            <summary class="p-3 cursor-pointer font-bold bg-gray-900 hover:bg-black transition text-xs md:text-base text-center">
+                🛠️ Panel de Control: Agregar Nueva Refacción
+            </summary>
+            <form id="form-producto" class="p-4 md:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-gray-700">
+                <input type="text" id="nuevoNombre" placeholder="Nombre de la pieza" class="p-2 rounded text-sm text-black w-full" required>
+                <input type="text" id="nuevaMarca" placeholder="Marca (ej. Chevrolet)" class="p-2 rounded text-sm text-black w-full" required>
+                <input type="text" id="nuevoModelo" placeholder="Modelo (ej. Camaro)" class="p-2 rounded text-sm text-black w-full" required>
+                <input type="text" id="nuevoAno" placeholder="Años (ej. 2017)" class="p-2 rounded text-sm text-black w-full" required>
+                <input type="number" id="nuevoPrecio" placeholder="Precio ($)" class="p-2 rounded text-sm text-black w-full" required>
+                <select id="nuevoTipo" class="p-2 rounded text-sm text-black w-full">
+                    <option value="COLISIÓN">COLISIÓN</option>
+                    <option value="NUEVA">NUEVA / MECÁNICA</option>
+                </select>
+                <input type="text" id="nuevaImagen" placeholder="Nombre de imagen o Link" class="p-2 rounded text-sm text-black w-full sm:col-span-2 lg:col-span-1" required>
+                <button type="submit" class="col-span-full bg-yellow-500 text-black font-bold p-3 rounded hover:bg-yellow-400 transition uppercase shadow-md active:scale-95 text-sm">
+                    Guardar en Catálogo
+                </button>
+            </form>
+        </details>
+    </section>
+
+    <section class="container mx-auto mt-3 px-3">
+        <div class="bg-white p-4 rounded-xl shadow-md border-t-4 border-blue-700">
+            <div class="grid grid-cols-1 gap-3">
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-700 mb-1 uppercase">¿Qué pieza buscas?</label>
+                    <input type="text" id="buscador" onkeyup="ejecutarFiltros()" placeholder="Busca por nombre o modelo..." class="w-full border p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-700 mb-1 uppercase">Filtrar por Marca</label>
+                    <select id="filtroMarca" onchange="ejecutarFiltros()" class="w-full border p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white font-semibold text-blue-900 text-sm">
+                        <option value="TODAS">Todas las marcas</option>
+                        <option value="Chevrolet">Chevrolet</option>
+                        <option value="Nissan">Nissan</option>
+                        <option value="VW">VW</option>
+                        <option value="Toyota">Toyota</option>
+                        <option value="Mazda">Mazda</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="flex gap-2 mt-4 overflow-x-auto pb-2">
+                <button onclick="cambiarTipo('TODOS')" id="btn-TODOS" class="filtro-tipo bg-blue-900 text-white px-4 py-1.5 rounded-full font-semibold text-xs whitespace-nowrap">Todos</button>
+                <button onclick="cambiarTipo('COLISIÓN')" id="btn-COLISIÓN" class="filtro-tipo bg-white text-gray-700 border px-4 py-1.5 rounded-full font-semibold text-xs whitespace-nowrap">Colisión</button>
+                <button onclick="cambiarTipo('NUEVA')" id="btn-NUEVA" class="filtro-tipo bg-white text-gray-700 border px-4 py-1.5 rounded-full font-semibold text-xs whitespace-nowrap">Mecánica/Nuevas</button>
+            </div>
+        </div>
+    </section>
+
+    <main class="container mx-auto mt-4 px-3">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-base md:text-xl font-bold text-blue-900 border-b-2 border-yellow-400">Inventario</h3>
+            <span id="contador" class="text-[10px] font-bold text-blue-800 bg-blue-100 px-2 py-0.5 rounded-full uppercase"></span>
+        </div>
+        
+        <div id="contenedor-productos" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 pb-20"></div>
+    </main>
+
+    <div id="modal-detalle" class="fixed inset-0 z-[200] hidden flex items-center justify-center p-2 bg-blur">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl relative p-4">
+            <button onclick="cerrarModal()" class="absolute top-2 right-2 z-10 bg-gray-100 p-2 rounded-full hover:bg-red-500 hover:text-white transition shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+            
+            <div class="flex flex-col gap-4">
+                <div class="h-48 md:h-64 bg-gray-50 rounded-xl overflow-hidden flex items-center justify-center">
+                    <img id="modal-img" src="" class="w-full h-full object-contain p-2">
+                </div>
+                <div>
+                    <h2 id="modal-titulo" class="text-xl md:text-2xl font-black text-gray-900 leading-tight"></h2>
+                    <p id="modal-subtitulo" class="text-base md:text-lg text-blue-700 font-bold mb-3"></p>
+                    <div class="bg-gray-50 p-3 rounded-lg border-l-4 border-yellow-400 mb-4">
+                        <p class="font-bold text-gray-700 text-[10px] uppercase mb-1">Descripción:</p>
+                        <p id="modal-desc" class="text-gray-600 text-xs italic"></p>
+                    </div>
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-gray-500 font-bold text-sm">Precio:</span>
+                        <span id="modal-precio" class="text-2xl font-black text-green-600"></span>
+                    </div>
+                    <button id="modal-btn-carrito" class="w-full bg-blue-900 text-white py-3 rounded-xl font-bold text-base active:scale-95 transition shadow-lg">
+                        Añadir al Carrito
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="btn-carrito" onclick="enviarPedidoWhatsApp()" class="fixed bottom-4 left-4 right-4 bg-green-600 text-white p-4 rounded-xl shadow-2xl cursor-pointer hover:scale-105 active:scale-95 transition-all z-[100] hidden flex items-center justify-center gap-3">
+        <div class="relative">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+            <span id="carrito-contador" class="absolute -top-2 -right-2 bg-yellow-400 text-blue-900 font-bold text-[10px] w-5 h-5 flex items-center justify-center rounded-full border-2 border-green-600">0</span>
+        </div>
+        <span class="font-bold text-sm">Enviar Pedido por WhatsApp</span>
+    </div>
+
+    <script>
+        const productosBase = [
+            { id: 1, nombre: "Faros RS", marca: "Chevrolet", modelo: "Camaro", anos: "2017", tipo: "NUEVA", precio: 5500, imagen: "Imagenes Autopartes/faros-camaro-rs-2017.webp" },
+            { id: 2, nombre: "Panel de Puerta", marca: "Chevrolet", modelo: "Camaro", anos: "2017", tipo: "NUEVA", precio: 3200, imagen: "Imagenes Autopartes/panel-puerta-camaro-2017.webp" },
+            { id: 3, nombre: "Polvera (Salpicadera)", marca: "Chevrolet", modelo: "Camaro", anos: "2017", tipo: "NUEVA", precio: 2800, imagen: "Imagenes Autopartes/polvera-camaro-2017.webp" },
+            { id: 4, nombre: "Rin Deportivo", marca: "Chevrolet", modelo: "Camaro", anos: "2017", tipo: "NUEVA", precio: 4500, imagen: "Imagenes Autopartes/rin-camaro-2017.webp" },
+            { id: 5, nombre: "Parrilla", marca: "Chevrolet", modelo: "Cheyenne", anos: "2025", tipo: "NUEVA", precio: 6800, imagen: "Imagenes Autopartes/parrilla-chevrolet-cheyenne-2025.webp" },
+            { id: 6, nombre: "Puerta", marca: "Nissan", modelo: "370 Z", anos: "2010", tipo: "COLISIÓN", precio: 8500, imagen: "Imagenes Autopartes/puerta-nissan-370-z-2010.webp" },
+            { id: 7, nombre: "Puerta", marca: "Mazda", modelo: "CX5", anos: "2017", tipo: "COLISIÓN", precio: 7900, imagen: "Imagenes Autopartes/tapa-trasera-mazda-cx5-2017.webp" }
+        ];
+
+        let productosGuardados = JSON.parse(localStorage.getItem('mis_autopartes')) || [];
+        let productos = [...productosBase, ...productosGuardados];
+        let carrito = [];
+        let tipoSeleccionado = "TODOS";
+
+        function abrirDetalle(id) {
+            const p = productos.find(prod => prod.id == id);
+            if(!p) return;
+            document.getElementById('modal-titulo').innerText = p.nombre;
+            document.getElementById('modal-subtitulo').innerText = `${p.marca} ${p.modelo} (${p.anos})`;
+            document.getElementById('modal-precio').innerText = `$${p.precio}`;
+            document.getElementById('modal-img').src = p.imagen;
+            document.getElementById('modal-desc').innerText = `Refacción original para ${p.marca} ${p.modelo}. Tipo: ${p.tipo}.`;
+            document.getElementById('modal-btn-carrito').onclick = () => { agregarAlCarrito(p.id); cerrarModal(); };
+            document.getElementById('modal-detalle').classList.remove('hidden');
+            document.body.classList.add('modal-open');
+        }
+
+        function cerrarModal() { 
+            document.getElementById('modal-detalle').classList.add('hidden'); 
+            document.body.classList.remove('modal-open');
+        }
+
+        function agregarAlCarrito(id) {
+            const prod = productos.find(p => p.id == id);
+            if(prod) { 
+                carrito.push(prod); 
+                actualizarInterfazCarrito(); 
+            }
+        }
+
+        function actualizarInterfazCarrito() {
+            const btn = document.getElementById('btn-carrito');
+            document.getElementById('carrito-contador').innerText = carrito.length;
+            carrito.length > 0 ? btn.classList.remove('hidden') : btn.classList.add('hidden');
+        }
+
+        function enviarPedidoWhatsApp() {
+            let m = "¡Hola! Me interesa cotizar estas piezas en Autopartes PRO:\n\n";
+            let total = 0;
+            carrito.forEach((p, i) => { m += `${i+1}. ${p.nombre} - ${p.marca} ($${p.precio})\n`; total += parseFloat(p.precio); });
+            m += `\n*TOTAL ESTIMADO: $${total}*`;
+            window.open(`https://wa.me/528113129130?text=${encodeURIComponent(m)}`);
+            carrito = []; actualizarInterfazCarrito();
+        }
+
+        document.getElementById('form-producto').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const imgInput = document.getElementById('nuevaImagen').value;
+            const rutaImagen = imgInput.startsWith('http') ? imgInput : "Imagenes Autopartes/" + imgInput;
+            const nuevo = {
+                id: Date.now(),
+                nombre: document.getElementById('nuevoNombre').value,
+                marca: document.getElementById('nuevaMarca').value,
+                modelo: document.getElementById('nuevoModelo').value,
+                anos: document.getElementById('nuevoAno').value,
+                precio: document.getElementById('nuevoPrecio').value,
+                tipo: document.getElementById('nuevoTipo').value,
+                imagen: rutaImagen
+            };
+            productosGuardados.push(nuevo);
+            localStorage.setItem('mis_autopartes', JSON.stringify(productosGuardados));
+            productos = [...productosBase, ...productosGuardados];
+            this.reset(); ejecutarFiltros();
+        });
+
+        function cambiarTipo(tipo) {
+            tipoSeleccionado = tipo;
+            document.querySelectorAll('.filtro-tipo').forEach(btn => {
+                btn.className = "filtro-tipo bg-white text-gray-700 border px-4 py-1.5 rounded-full font-semibold text-xs whitespace-nowrap";
+            });
+            document.getElementById(`btn-${tipo}`).className = "filtro-tipo bg-blue-900 text-white px-4 py-1.5 rounded-full font-semibold text-xs whitespace-nowrap shadow-md";
+            ejecutarFiltros();
+        }
+
+        function ejecutarFiltros() {
+            const texto = document.getElementById('buscador').value.toLowerCase();
+            const marca = document.getElementById('filtroMarca').value;
+            const contenedor = document.getElementById('contenedor-productos');
+            const resultados = productos.filter(p => {
+                const coincideTexto = p.nombre.toLowerCase().includes(texto) || p.modelo.toLowerCase().includes(texto);
+                const coincideMarca = (marca === "TODAS") || (p.marca === marca);
+                const coincideTipo = (tipoSeleccionado === "TODOS") || (p.tipo === tipoSeleccionado);
+                return coincideTexto && coincideMarca && coincideTipo;
+            });
+            document.getElementById('contador').innerText = `${resultados.length} piezas`;
+            contenedor.innerHTML = "";
+            resultados.forEach(p => {
+                contenedor.innerHTML += `
+                    <div class="bg-white rounded-lg shadow-sm overflow-hidden card-hover border border-gray-100 flex flex-col cursor-pointer" onclick="abrirDetalle(${p.id})">
+                        <div class="h-32 md:h-48 overflow-hidden relative bg-gray-50">
+                            <img src="${p.imagen}" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/400?text=Autoparte'">
+                            <span class="absolute top-1 left-1 text-[8px] font-bold px-1.5 py-0.5 rounded shadow text-white ${p.tipo === 'COLISIÓN' ? 'bg-red-600' : 'bg-blue-600'}">${p.tipo}</span>
+                            <span class="absolute bottom-1 right-1 bg-black/70 text-yellow-400 text-[10px] font-bold px-2 py-0.5 rounded">$${p.precio}</span>
+                        </div>
+                        <div class="p-2 flex-grow">
+                            <h4 class="text-xs font-bold text-gray-900 leading-tight line-clamp-1">${p.nombre}</h4>
+                            <p class="text-[9px] text-blue-700 font-bold uppercase">${p.marca} ${p.modelo}</p>
+                        </div>
+                        <div class="p-2 pt-0" onclick="event.stopPropagation()">
+                            <button onclick="agregarAlCarrito(${p.id})" class="w-full bg-blue-900 text-white py-1.5 rounded text-[10px] font-bold active:scale-95 transition">+ Añadir</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+        ejecutarFiltros();
+    </script>
+</body>
+</html>
